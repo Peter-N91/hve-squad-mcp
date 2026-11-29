@@ -17,6 +17,7 @@
       <a class="nav" href="getting-started.html">Démarrage</a>
       <a class="nav" href="tools.html">Outils</a>
       <a class="nav" href="deploy.html">Déployer</a>
+      <a class="nav" href="cowork.html">Cowork et par utilisateur</a>
       <a class="nav" href="configuration.html" aria-current="page">Configuration</a>
       <a class="nav" href="scenario-product-backlog.html">Scénario</a>
       <a class="nav" href="contributing.html">Contribution</a>
@@ -41,7 +42,8 @@
   <table>
     <thead><tr><th>Variable</th><th>Obligatoire</th><th>Notes</th></tr></thead>
     <tbody>
-      <tr><td><code>SQUAD_MCP_AUDIENCE</code></td><td>oui</td><td>L'audience attendue dans les jetons destinés au serveur de ressources. Aucune valeur par défaut — sans audience définie, un serveur accepterait des jetons émis pour n'importe quelle ressource.</td></tr>
+      <tr><td><code>SQUAD_MCP_AUDIENCE</code></td><td>oui</td><td>L'audience attendue dans les jetons destinés au serveur de ressources (accepte une liste d'alias exacts séparés par des virgules appartenant à la même application ressource). Aucune valeur par défaut — sans audience définie, un serveur accepterait des jetons émis pour n'importe quelle ressource.</td></tr>
+      <tr><td><code>SQUAD_MCP_ALLOWED_CLIENTS</code></td><td>par utilisateur</td><td>Objet JSON associant chaque audience acceptée à la liste non vide de ses identifiants clients autorisés (vérifie <code>azp</code>/<code>appid</code>). Requis en mode par utilisateur.</td></tr>
       <tr><td><code>SQUAD_MCP_ALLOWED_ISSUERS</code></td><td>—</td><td>Liste des émetteurs autorisés, séparés par des virgules.</td></tr>
       <tr><td><code>SQUAD_MCP_ALLOWED_TENANTS</code></td><td>—</td><td>Liste des locataires autorisés, séparés par des virgules.</td></tr>
       <tr><td><code>SQUAD_MCP_ALLOWED_ORIGINS</code></td><td>—</td><td>Liste d'autorisation stricte. La valeur littérale <code>*</code> est rejetée au démarrage.</td></tr>
@@ -56,6 +58,13 @@
       <tr><td><code>SQUAD_MCP_ALLOWED_MODEL_ENDPOINTS</code></td><td>—</td><td>Les seuls points de terminaison que ce serveur est autorisé à appeler. Protection contre l'exfiltration.</td></tr>
       <tr><td><code>SQUAD_MCP_MODEL_DEPLOYMENT</code></td><td>—</td><td>Le nom du déploiement Azure OpenAI.</td></tr>
       <tr><td><code>SQUAD_MCP_MODEL_API_VERSION</code></td><td><code>2024-10-21</code></td><td></td></tr>
+      <tr><td><code>SQUAD_MCP_MODEL_API</code></td><td><code>chat-completions</code></td><td><code>chat-completions</code> ou <code>responses</code>. Échoue immédiatement si les capacités sont incompatibles.</td></tr>
+      <tr><td><code>SQUAD_MCP_MODEL_CHAT_PROFILE</code></td><td>—</td><td>Sélecteur optionnel de profil de discussion pour la vérification préalable des capacités du modèle.</td></tr>
+      <tr><td><code>SQUAD_MCP_MODEL_MAX_OUTPUT_TOKENS</code></td><td>—</td><td>Plafond optionnel de jetons de sortie par appel.</td></tr>
+      <tr><td><code>SQUAD_MCP_MODEL_REASONING_EFFORT</code></td><td>—</td><td>Niveau d'effort de raisonnement optionnel pour les déploiements compatibles.</td></tr>
+      <tr><td><code>SQUAD_MCP_MODEL_VERBOSITY</code></td><td>—</td><td>Contrôle optionnel de verbosité lorsqu'il est pris en charge par l'API du modèle.</td></tr>
+      <tr><td><code>SQUAD_MCP_PRICE_CACHED_INPUT_PER_MTOK</code></td><td>—</td><td>Tarif optionnel en USD par million de jetons d'entrée en cache pour le suivi des coûts.</td></tr>
+      <tr><td><code>SQUAD_MCP_PRICE_CACHE_WRITE_PER_MTOK</code></td><td>—</td><td>Tarif optionnel en USD par million de jetons d'écriture en cache pour le suivi des coûts.</td></tr>
       <tr><td><code>SQUAD_MCP_TENANT_CONCURRENCY</code></td><td>valeur intégrée</td><td>Nombre maximal d'exécutions simultanées par locataire.</td></tr>
       <tr><td><code>SQUAD_MCP_TENANT_COST_CEILING_USD</code></td><td>valeur intégrée</td><td>Plafond de dépenses par locataire. Définissez-le avant d'ouvrir l'accès à de vrais utilisateurs.</td></tr>
       <tr><td><code>SQUAD_MCP_SESSION_IDLE_MS</code></td><td>valeur intégrée</td><td>Éviction des sessions inactives.</td></tr>
@@ -132,6 +141,60 @@
     <thead><tr><th>Variable</th><th>Par défaut</th><th>Notes</th></tr></thead>
     <tbody>
       <tr><td><code>SQUAD_MCP_ENABLE_BUSINESS_TOOLS</code></td><td><code>false</code></td><td>Active <code>squad_business_plan</code> et <code>squad_backlog</code>. Nécessite un point de terminaison de modèle.</td></tr>
+    </tbody>
+  </table>
+
+  <h2>Exécuteur d'étapes Copilot SDK</h2>
+  <p>
+    Backend en option qui exécute les étapes consultatives et le runtime amont <code>0.22.0</code> dans un bac à sable
+    Linux éphémère exécutant <code>copilot --headless</code> (voir
+    <a href="https://github.com/Peter-N91/hve-squad-mcp/blob/main/host/sandbox/README.md">host/sandbox/README.md</a>).
+    Nécessite <code>SQUAD_MCP_ENABLE_ARTIFACTS=true</code>, <code>SQUAD_MCP_ENABLE_MEMORY=true</code> et
+    <code>SQUAD_MCP_MEMORY_AUTO_ENABLED=true</code>.
+  </p>
+  <table>
+    <thead><tr><th>Variable</th><th>Par défaut</th><th>Notes</th></tr></thead>
+    <tbody>
+      <tr><td><code>SQUAD_MCP_STAGE_EXECUTOR</code></td><td><code>builtin</code></td><td><code>builtin</code> (Azure OpenAI) ou <code>copilot</code> (bac à sable GitHub Copilot SDK).</td></tr>
+      <tr><td><code>SQUAD_MCP_COPILOT_CLI_URL</code></td><td>—</td><td>Point de terminaison du runtime headless Copilot (le web et le worker doivent chacun disposer d'un propriétaire distinct).</td></tr>
+      <tr><td><code>SQUAD_MCP_COPILOT_CONNECTION_TOKEN</code></td><td>—</td><td>Secret partagé requis d'au moins 32 caractères authentifiant les appels RPC entre serveur et bac à sable.</td></tr>
+      <tr><td><code>SQUAD_MCP_COPILOT_GITHUB_TOKEN</code></td><td>—</td><td>Jeton GitHub partagé pour les tests hors mode par utilisateur uniquement (alternatives : <code>SQUAD_MCP_COPILOT_GITHUB_TOKEN_FILE</code>, <code>SQUAD_MCP_COPILOT_GITHUB_TOKEN_COMMAND</code>, sélectionnés via <code>SQUAD_MCP_COPILOT_GITHUB_TOKEN_SOURCE</code>). Ignoré en mode par utilisateur.</td></tr>
+      <tr><td><code>SQUAD_MCP_COPILOT_IDENTITY_REVERIFY_MS</code></td><td><code>600000</code></td><td>Intervalle de revérification en arrière-plan de l'éligibilité pour le mode identité partagée.</td></tr>
+      <tr><td><code>SQUAD_MCP_UPSTREAM_RUNTIME_ENABLED</code></td><td><code>true</code></td><td>Utilise le coordinateur amont exact <code>microsoft/hve-squad@0.22.0</code> intégré après initialisation explicite.</td></tr>
+      <tr><td><code>SQUAD_MCP_COPILOT_ROUTING</code></td><td><code>off</code></td><td><code>off</code> ou <code>economy</code> ; propose également le routage classé/économique à l'initialisation amont sans remplacer le choix utilisateur.</td></tr>
+      <tr><td><code>SQUAD_MCP_COPILOT_MODEL</code></td><td>—</td><td>Modèle fixe optionnel lorsque le routage natif est désactivé.</td></tr>
+      <tr><td><code>SQUAD_MCP_COPILOT_TOOLS</code></td><td>—</td><td>Liste explicite optionnelle des outils intégrés du bac à sable.</td></tr>
+      <tr><td><code>SQUAD_MCP_COPILOT_ALLOW_SHELL</code></td><td><code>true</code></td><td>Définissez <code>false</code> pour désactiver <code>bash</code> dans le bac à sable.</td></tr>
+      <tr><td><code>SQUAD_MCP_COPILOT_SUBAGENTS</code></td><td><code>true</code></td><td>Définissez <code>false</code> pour désactiver le déploiement parallèle des sous-agents épinglés via <code>task</code>.</td></tr>
+      <tr><td><code>SQUAD_MCP_COPILOT_ALLOWED_HOSTS</code></td><td>—</td><td>Liste optionnelle d'hôtes HTTPS publics autorisés (à associer à <code>COPILOT_BROWSER_ALLOWED_HOSTS</code> sur le conteneur bac à sable pour <code>squad-browser</code>).</td></tr>
+      <tr><td><code>SQUAD_MCP_COPILOT_SANDBOX_WORKSPACE</code></td><td><code>/workspace</code></td><td>Racine virtuelle de montage du projet dans le bac à sable.</td></tr>
+      <tr><td><code>SQUAD_MCP_COPILOT_SESSION_STATE_DIR</code></td><td>rép. temp.</td><td>Répertoire persistant (par ex. montage ACA AzureFile) pour les journaux et points de contrôle de session Copilot.</td></tr>
+    </tbody>
+  </table>
+
+  <h2>Identité GitHub par utilisateur</h2>
+  <p>
+    Mode en option qui lie chaque utilisateur Entra connecté <code>(tid, oid)</code> à sa propre licence GitHub Copilot
+    et à sa partition de stockage privée (voir <a href="cowork.html">Cowork et par utilisateur</a> et
+    <a href="https://github.com/Peter-N91/hve-squad-mcp/blob/main/docs/reference/per-user-github.md">docs/reference/per-user-github.md</a>).
+    Nécessite <code>SQUAD_MCP_STAGE_EXECUTOR=copilot</code>, le pipeline persistant + worker, une mémoire table/fichier
+    (Graph désactivé) et un seul locataire Entra autorisé.
+  </p>
+  <table>
+    <thead><tr><th>Variable</th><th>Par défaut</th><th>Notes</th></tr></thead>
+    <tbody>
+      <tr><td><code>SQUAD_MCP_PER_USER_GITHUB_ENABLED</code></td><td><code>false</code></td><td>Interrupteur principal. Expose <code>squad_github_status</code>, <code>squad_github_connect</code> et <code>squad_github_disconnect</code>.</td></tr>
+      <tr><td><code>SQUAD_MCP_PUBLIC_BASE_URL</code></td><td>—</td><td>Origine HTTPS publique (sans chemin) utilisée pour les rappels OAuth Entra et GitHub.</td></tr>
+      <tr><td><code>SQUAD_MCP_GITHUB_CLIENT_ID</code></td><td>—</td><td>Identifiant client de la GitHub App (recommandé) ou OAuth App.</td></tr>
+      <tr><td><code>SQUAD_MCP_GITHUB_CLIENT_SECRET</code></td><td>—</td><td>Secret client (à stocker dans Key Vault ; ne jamais commiter).</td></tr>
+      <tr><td><code>SQUAD_MCP_GITHUB_WEB_URL</code></td><td><code>https://github.com</code></td><td>URL web de base GitHub.</td></tr>
+      <tr><td><code>SQUAD_MCP_GITHUB_API_URL</code></td><td><code>https://api.github.com</code></td><td>URL API de base GitHub.</td></tr>
+      <tr><td><code>SQUAD_MCP_LINK_ENTRA_CLIENT_ID</code></td><td>—</td><td>Identifiant client Web confidentiel Entra pour la vérification dans le navigateur.</td></tr>
+      <tr><td><code>SQUAD_MCP_LINK_ENTRA_CLIENT_SECRET</code></td><td>—</td><td>Secret client Entra navigateur (à stocker dans Key Vault).</td></tr>
+      <tr><td><code>SQUAD_MCP_LINK_ENTRA_TENANT_ID</code></td><td>—</td><td>Autorité unique spécifique au locataire (doit correspondre à l'unique entrée de <code>SQUAD_MCP_ALLOWED_TENANTS</code> ; jamais <code>common</code> ni <code>organizations</code>).</td></tr>
+      <tr><td><code>SQUAD_MCP_GITHUB_LINK_KEY_B64</code></td><td>—</td><td>Clé indépendante de 32 octets en Base64 chiffrant les autorisations et flux GitHub (doit différer de <code>SQUAD_MCP_RUN_ENCRYPTION_KEY_B64</code>).</td></tr>
+      <tr><td><code>SQUAD_MCP_GITHUB_LINK_KEY_ID</code></td><td><code>current</code></td><td>Identifiant de clé actif ; à associer à <code>SQUAD_MCP_GITHUB_LINK_OLD_KEYS</code> lors d'une rotation.</td></tr>
+      <tr><td><code>SQUAD_MCP_GITHUB_LINK_STORE</code></td><td><code>table</code></td><td><code>table</code> (utilise <code>SQUAD_MCP_GITHUB_LINK_TABLE</code> et <code>SQUAD_MCP_GITHUB_LINK_FLOW_TABLE</code>) ou <code>file</code> (utilise <code>SQUAD_MCP_GITHUB_LINK_DIR</code>).</td></tr>
     </tbody>
   </table>
 

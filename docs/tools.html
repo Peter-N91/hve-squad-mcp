@@ -17,6 +17,7 @@
       <a class="nav" href="getting-started.html">Getting started</a>
       <a class="nav" href="tools.html" aria-current="page">Tools</a>
       <a class="nav" href="deploy.html">Deploy</a>
+      <a class="nav" href="cowork.html">Cowork &amp; Per-User</a>
       <a class="nav" href="configuration.html">Configuration</a>
       <a class="nav" href="scenario-product-backlog.html">Scenario</a>
       <a class="nav" href="contributing.html">Contributing</a>
@@ -124,8 +125,10 @@
     <code>Model routing:</code> line in <code>team.md</code> until changed. <code>ranked</code> picks each role's model
     capability-first from the squad model catalog, <code>economy</code> picks the lowest-priced qualified model within
     each role's floor after consent, <code>manual</code> asks you to choose from the models your host can run, and
-    <code>off</code> dispatches with no model parameter. Omit it to keep the recorded mode. The remote path ignores it,
-    because an embedded run uses the operator-configured backend.
+    <code>off</code> dispatches with no model parameter. Omit it to keep the recorded mode. The built-in Azure OpenAI
+    executor ignores this control (it uses the operator-configured deployment), whereas the opt-in Copilot SDK executor
+    supports <code>SQUAD_MCP_COPILOT_ROUTING=economy</code> and Init-time <code>ranked</code>, <code>economy</code>, or
+    <code>manual</code> selection persisted per project while retaining availability checks and roster floors.
   </p>
   <p>
     On the attended path, both catch-all tools likewise forward per-turn <code>depth</code> (<code>quick</code> or
@@ -151,6 +154,23 @@
         <td>Polls a run the caller started. Reuses the run scope — you may inspect runs you are authorized to start.</td>
       </tr>
       <tr>
+        <td><code>squad_respond</code></td><td><code>Squad.Run</code></td><td>pipeline</td>
+        <td>Submits an explicit human answer to a paused Init or clarification question (<code>runId</code>,
+            <code>questionId</code>, answer) and resumes the same run. Never confers operator approval.</td>
+      </tr>
+      <tr>
+        <td><code>squad_github_status</code></td><td><code>Squad.Run</code></td><td><code>SQUAD_MCP_PER_USER_GITHUB_ENABLED</code></td>
+        <td>Reports whether the signed-in Entra user has an active, verified GitHub Copilot link.</td>
+      </tr>
+      <tr>
+        <td><code>squad_github_connect</code></td><td><code>Squad.Run</code></td><td><code>SQUAD_MCP_PER_USER_GITHUB_ENABLED</code></td>
+        <td>Starts the browser Entra ownership check and GitHub OAuth flow to bind the caller's own Copilot seat.</td>
+      </tr>
+      <tr>
+        <td><code>squad_github_disconnect</code></td><td><code>Squad.Run</code></td><td><code>SQUAD_MCP_PER_USER_GITHUB_ENABLED</code></td>
+        <td>Immediately removes the caller's local GitHub link and reports any provider-side revocation steps.</td>
+      </tr>
+      <tr>
         <td><code>squad_render_pptx</code></td><td><code>Squad.Render</code></td><td><code>SQUAD_MCP_ENABLE_RENDER_PPTX</code></td>
         <td>Renders deck content YAML to a <code>.pptx</code> with in-image <code>python-pptx</code> and returns a
             short-lived, tenant-scoped user-delegation SAS link. No model call; the SAS is never logged.</td>
@@ -161,7 +181,8 @@
       </tr>
       <tr>
         <td><code>squad_history</code></td><td><code>Squad.Memory</code></td><td><code>SQUAD_MCP_ENABLE_MEMORY</code></td>
-        <td>Lists and reads the <code>.copilot-tracking</code> tree a run wrote — the artifact side of the same project.</td>
+        <td>Indexes, lists, and reads the <code>.copilot-tracking</code> tree a run wrote, including exact text paging
+            (<code>offset</code>) and SHA-256-verified binary chunk paging (<code>binaryOffset</code>).</td>
       </tr>
       <tr>
         <td><code>squad_memory_write</code></td><td><code>Squad.MemoryWrite</code></td><td><code>SQUAD_MCP_ENABLE_MEMORY</code></td>
@@ -179,6 +200,11 @@
         <td><code>squad_backlog</code></td><td><code>Squad.Backlog</code></td><td><code>SQUAD_MCP_ENABLE_BUSINESS_TOOLS</code></td>
         <td>Produces a <em>validated JSON</em> backlog contract — epics → stories → tasks plus a flattened
             <code>workItems[]</code>.</td>
+      </tr>
+      <tr>
+        <td><code>squad_approve</code></td><td><code>Squad.Operate</code></td><td>pipeline (operator-only)</td>
+        <td>Submits an explicit operator approval for an existing held run. Excluded from default Studio and Cowork
+            connector scopes; complements out-of-band <code>POST /admin/approve</code>.</td>
       </tr>
     </tbody>
   </table>

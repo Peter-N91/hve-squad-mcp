@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>hve-squad-mcp — hve-squad sous forme d'outils MCP</title>
-  <meta name="description" content="Un serveur Model Context Protocol sortant qui expose hve-squad sous forme d'outils de haut niveau appelables par un modèle — localement via stdio dans VS Code et à distance via HTTP pour Copilot Studio." />
+  <meta name="description" content="Un serveur Model Context Protocol sortant qui expose hve-squad sous forme d'outils de haut niveau appelables par un modèle — localement via stdio dans VS Code et à distance via HTTP pour Copilot Studio et Microsoft 365 Copilot Cowork." />
   <link rel="icon" type="image/svg+xml" href="../assets/logo.svg" />
   <link rel="stylesheet" href="../assets/style.css" />
 </head>
@@ -17,6 +17,7 @@
       <a class="nav" href="getting-started.html">Démarrage</a>
       <a class="nav" href="tools.html">Outils</a>
       <a class="nav" href="deploy.html">Déployer</a>
+      <a class="nav" href="cowork.html">Cowork et par utilisateur</a>
       <a class="nav" href="configuration.html">Configuration</a>
       <a class="nav" href="scenario-product-backlog.html">Scénario</a>
       <a class="nav" href="contributing.html">Contribution</a>
@@ -81,22 +82,34 @@
         </tr>
         <tr>
           <td><strong>Rendu déterministe</strong></td>
-          <td>Copilot Studio, HTTP distant</td>
+          <td>Copilot Studio / Cowork, HTTP distant</td>
           <td><span class="pill optin">sur activation explicite</span></td>
           <td><strong>Fichier en sortie.</strong> Génère un <code>.pptx</code> à partir du contenu YAML et renvoie un lien SAS de délégation utilisateur à courte durée de validité. Aucun appel au modèle.</td>
         </tr>
         <tr>
-          <td>Implémentation/déploiement avec exécution de code</td>
+          <td><strong>Runtime bac à sable Copilot SDK</strong></td>
+          <td>Copilot Studio / Cowork, HTTP distant</td>
+          <td><span class="pill optin">sur activation explicite</span></td>
+          <td><strong>Runtime amont complet <code>0.22.0</code>.</strong> Exécute les étapes via le SDK GitHub Copilot dans un bac à sable Linux avec recherche <code>squad-browser</code>, sous-agents en parallèle et convertisseurs Markdown vers DOCX / DOT vers PNG. Prend en charge l'identité GitHub Copilot par utilisateur en option.</td>
+        </tr>
+        <tr>
+          <td><strong>Plugin Cowork + Code v1.29</strong></td>
+          <td>Microsoft 365 Copilot Cowork et Code</td>
+          <td><span class="pill optin">sur activation explicite</span></td>
+          <td><strong>Découverte MCP dynamique.</strong> Connecte des projets OneDrive/SharePoint liés par GUID via <code>squad_run</code>, <code>squad_respond</code> et <code>squad_history</code>, plus une compétence expérimentale <code>hve-code-implement</code> à partir de spécifications enregistrées.</td>
+        </tr>
+        <tr>
+          <td>Déploiement de code en production sans supervision</td>
           <td>—</td>
           <td><span class="pill soon">reporté</span></td>
-          <td>Un véritable backend capable d'appeler des outils et un espace de travail persistant. Non disponible — ne présentez pas cette fonctionnalité comme disponible.</td>
+          <td>Les déploiements externes automatisés ou les écritures dans Azure DevOps, Jira ou GitHub restent hors du périmètre du serveur.</td>
         </tr>
       </tbody>
     </table>
 
     <div class="callout">
       <p>
-        <strong>En résumé.</strong> Ce déploiement vous donne accès au package complet en local dans VS Code, aux outils consultatifs dès aujourd'hui dans Copilot Studio et — si le pipeline est activé — au squad consultatif complet, exécuté de bout en bout sous forme de pipeline asynchrone. Le périmètre consultatif couvre des livrables <em>textuels</em> finalisés.
+        <strong>En résumé.</strong> Ce déploiement vous donne accès au package complet en local dans VS Code, aux outils consultatifs et au pipeline asynchrone dès aujourd'hui dans Copilot Studio et — avec le runtime Copilot SDK en option, la liaison GitHub par utilisateur et le plugin dynamique v1.29 — aux exécutions consultatives complètes dans Microsoft 365 Copilot Cowork et Code.
       </p>
     </div>
   </section>
@@ -104,6 +117,10 @@
   <section>
     <h2>Pour aller plus loin</h2>
     <div class="cards">
+      <a class="card" href="cowork.html">
+        <h3>Cowork et GitHub par utilisateur</h3>
+        <p>Compilez le plugin dynamique Cowork + Code v1.29, choisissez votre mode de licence et configurez l'identité GitHub Copilot par utilisateur.</p>
+      </a>
       <a class="card" href="scenario-product-backlog.html">
         <h3>Scénario : idée → backlog</h3>
         <p>La procédure complète — déployer, exécuter le profil produit depuis Copilot Studio et créer les epics, user stories et tâches dans Azure DevOps, Jira ou GitHub.</p>

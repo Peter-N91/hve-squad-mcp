@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>hve-squad-mcp — the hve-squad as MCP tools</title>
-  <meta name="description" content="An outbound Model Context Protocol server that exposes the hve-squad as coarse, model-invocable tools — locally over stdio in VS Code, and remotely over HTTP for Copilot Studio." />
+  <meta name="description" content="An outbound Model Context Protocol server that exposes the hve-squad as coarse, model-invocable tools — locally over stdio in VS Code, and remotely over HTTP for Copilot Studio and Microsoft 365 Copilot Cowork." />
   <link rel="icon" type="image/svg+xml" href="assets/logo.svg" />
   <link rel="stylesheet" href="assets/style.css" />
 </head>
@@ -17,6 +17,7 @@
       <a class="nav" href="getting-started.html">Getting started</a>
       <a class="nav" href="tools.html">Tools</a>
       <a class="nav" href="deploy.html">Deploy</a>
+      <a class="nav" href="cowork.html">Cowork &amp; Per-User</a>
       <a class="nav" href="configuration.html">Configuration</a>
       <a class="nav" href="scenario-product-backlog.html">Scenario</a>
       <a class="nav" href="contributing.html">Contributing</a>
@@ -89,16 +90,33 @@
         </tr>
         <tr>
           <td><strong>Deterministic render</strong></td>
-          <td>Copilot Studio, remote HTTP</td>
+          <td>Copilot Studio / Cowork, remote HTTP</td>
           <td><span class="pill optin">opt-in</span></td>
           <td><strong>File output.</strong> Renders content YAML to a <code>.pptx</code> and returns a short-lived
               user-delegation SAS link. No model call.</td>
         </tr>
         <tr>
-          <td>Code-executing implement / deploy</td>
+          <td><strong>Copilot SDK sandbox runtime</strong></td>
+          <td>Copilot Studio / Cowork, remote HTTP</td>
+          <td><span class="pill optin">opt-in</span></td>
+          <td><strong>Full upstream <code>0.22.0</code> runtime.</strong> Runs stages through the GitHub Copilot SDK in
+              a Linux sandbox with <code>squad-browser</code> research, sub-agent fan-out, and Markdown-to-DOCX /
+              DOT-to-PNG converters. Supports opt-in per-user GitHub Copilot identity.</td>
+        </tr>
+        <tr>
+          <td><strong>Cowork + Code v1.29 plugin</strong></td>
+          <td>Microsoft 365 Copilot Cowork &amp; Code</td>
+          <td><span class="pill optin">opt-in</span></td>
+          <td><strong>Dynamic MCP discovery.</strong> Connects GUID-bound OneDrive/SharePoint projects through
+              <code>squad_run</code>, <code>squad_respond</code>, and <code>squad_history</code>, plus an experimental
+              <code>hve-code-implement</code> skill for saved specs.</td>
+        </tr>
+        <tr>
+          <td>Unattended production code deploy</td>
           <td>—</td>
           <td><span class="pill soon">deferred</span></td>
-          <td>A real tool-calling backend and a persistent workspace. Not available — do not represent it as such.</td>
+          <td>Automated external deployments or writes to Azure DevOps, Jira, or GitHub remain out of scope for the
+              server.</td>
         </tr>
       </tbody>
     </table>
@@ -106,8 +124,8 @@
     <div class="callout">
       <p>
         <strong>Bottom line.</strong> Deploy this and you get the full package locally in VS Code, the advisory tools
-        in Copilot Studio today, and — with the pipeline enabled — the full advisory squad running end to end as an
-        async pipeline. Advisory scope means finished <em>text</em> deliverables.
+        and async pipeline in Copilot Studio today, and — with the opt-in Copilot SDK runtime, per-user GitHub linking,
+        and dynamic v1.29 plugin — full upstream advisory runs in Microsoft 365 Copilot Cowork and Code.
       </p>
     </div>
   </section>
@@ -115,6 +133,11 @@
   <section>
     <h2>Where to go next</h2>
     <div class="cards">
+      <a class="card" href="cowork.html">
+        <h3>Cowork &amp; Per-User GitHub</h3>
+        <p>Compile the dynamic v1.29 Cowork + Code plugin, choose your licensing mode, and configure per-user GitHub
+           Copilot identity.</p>
+      </a>
       <a class="card" href="scenario-product-backlog.html">
         <h3>Scenario: idea → backlog</h3>
         <p>The full walkthrough — deploy, run the product profile from Copilot Studio, and create the epics, stories,

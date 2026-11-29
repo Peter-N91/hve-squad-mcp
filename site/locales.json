@@ -57,6 +57,7 @@
       "getting-started": "Getting started",
       "tools": "Tools",
       "deploy": "Deploy",
+      "cowork": "Cowork & Per-User",
       "configuration": "Configuration",
       "scenario-product-backlog": "Scenario",
       "contributing": "Contributing"
@@ -120,6 +121,7 @@
       "getting-started": "Bien démarrer",
       "tools": "Outils",
       "deploy": "Déploiement",
+      "cowork": "Cowork et par utilisateur",
       "configuration": "Configuration",
       "scenario-product-backlog": "Scénario",
       "contributing": "Contribuer"

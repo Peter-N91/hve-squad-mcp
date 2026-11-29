@@ -17,6 +17,7 @@
       <a class="nav" href="getting-started.html">Démarrage</a>
       <a class="nav" href="tools.html" aria-current="page">Outils</a>
       <a class="nav" href="deploy.html">Déployer</a>
+      <a class="nav" href="cowork.html">Cowork et par utilisateur</a>
       <a class="nav" href="configuration.html">Configuration</a>
       <a class="nav" href="scenario-product-backlog.html">Scénario</a>
       <a class="nav" href="contributing.html">Contribution</a>
@@ -101,8 +102,11 @@
     <code>ranked</code> choisit d'abord le modèle de chaque rôle selon sa capacité dans le catalogue de modèles de
     l'équipe ; <code>economy</code> sélectionne le modèle qualifié le moins coûteux dans le plancher de chaque rôle
     après consentement ; <code>manual</code> vous demande de choisir parmi les modèles que votre hôte peut exécuter ;
-    <code>off</code> invoque les rôles sans paramètre de modèle. Omettez-le pour conserver le mode enregistré. Le mode
-    distant l'ignore, car une exécution intégrée utilise le modèle configuré par l'opérateur.
+    <code>off</code> invoque les rôles sans paramètre de modèle. Omettez-le pour conserver le mode enregistré.
+    L'exécuteur Azure OpenAI intégré ignore ce contrôle (il utilise le déploiement configuré par l'opérateur), tandis
+    que l'exécuteur Copilot SDK en option prend en charge <code>SQUAD_MCP_COPILOT_ROUTING=economy</code> ainsi que la
+    sélection <code>ranked</code>, <code>economy</code> ou <code>manual</code> lors de l'initialisation, conservée par
+    projet avec vérification de disponibilité et planchers de rôle.
   </p>
   <p>
     En mode supervisé, les deux outils généralistes transmettent également la profondeur par tour <code>depth</code>
@@ -127,6 +131,22 @@
         <td>Interroge l'état d'une exécution lancée par l'appelant. Réutilise l'étendue d'autorisation d'exécution — vous pouvez consulter les exécutions que vous êtes autorisé à démarrer.</td>
       </tr>
       <tr>
+        <td><code>squad_respond</code></td><td><code>Squad.Run</code></td><td>pipeline</td>
+        <td>Soumet une réponse humaine explicite à une question d'initialisation ou de clarification en pause (<code>runId</code>, <code>questionId</code>, réponse) et reprend la même exécution. Ne confère jamais d'approbation opérateur.</td>
+      </tr>
+      <tr>
+        <td><code>squad_github_status</code></td><td><code>Squad.Run</code></td><td><code>SQUAD_MCP_PER_USER_GITHUB_ENABLED</code></td>
+        <td>Indique si l'utilisateur Entra connecté dispose d'un lien GitHub Copilot actif et vérifié.</td>
+      </tr>
+      <tr>
+        <td><code>squad_github_connect</code></td><td><code>Squad.Run</code></td><td><code>SQUAD_MCP_PER_USER_GITHUB_ENABLED</code></td>
+        <td>Démarre la vérification Entra dans le navigateur et le flux OAuth GitHub pour lier la propre licence Copilot de l'appelant.</td>
+      </tr>
+      <tr>
+        <td><code>squad_github_disconnect</code></td><td><code>Squad.Run</code></td><td><code>SQUAD_MCP_PER_USER_GITHUB_ENABLED</code></td>
+        <td>Supprime immédiatement le lien GitHub local de l'appelant et signale les étapes éventuelles de révocation côté fournisseur.</td>
+      </tr>
+      <tr>
         <td><code>squad_render_pptx</code></td><td><code>Squad.Render</code></td><td><code>SQUAD_MCP_ENABLE_RENDER_PPTX</code></td>
         <td>Génère un <code>.pptx</code> à partir du contenu YAML d'une présentation avec <code>python-pptx</code>, inclus dans l'image, et renvoie un lien SAS de délégation utilisateur à courte durée de validité, limité au locataire. Aucun appel au modèle ; le SAS n'est jamais consigné dans les journaux.</td>
       </tr>
@@ -136,7 +156,7 @@
       </tr>
       <tr>
         <td><code>squad_history</code></td><td><code>Squad.Memory</code></td><td><code>SQUAD_MCP_ENABLE_MEMORY</code></td>
-        <td>Liste et lit l'arborescence <code>.copilot-tracking</code> écrite par une exécution — les artefacts de ce même projet.</td>
+        <td>Indexe, liste et lit l'arborescence <code>.copilot-tracking</code> écrite par une exécution, y compris la pagination texte exacte (<code>offset</code>) et la pagination binaire vérifiée par SHA-256 (<code>binaryOffset</code>).</td>
       </tr>
       <tr>
         <td><code>squad_memory_write</code></td><td><code>Squad.MemoryWrite</code></td><td><code>SQUAD_MCP_ENABLE_MEMORY</code></td>
@@ -153,6 +173,10 @@
       <tr>
         <td><code>squad_backlog</code></td><td><code>Squad.Backlog</code></td><td><code>SQUAD_MCP_ENABLE_BUSINESS_TOOLS</code></td>
         <td>Produit un contrat de données de backlog en <em>JSON validé</em> — epics → user stories → tâches, ainsi qu'un tableau à plat <code>workItems[]</code>.</td>
+      </tr>
+      <tr>
+        <td><code>squad_approve</code></td><td><code>Squad.Operate</code></td><td>pipeline (opérateur uniquement)</td>
+        <td>Soumet une approbation opérateur explicite pour une exécution suspendue existante. Exclu des étendues par défaut de Studio et Cowork ; complète la route hors bande <code>POST /admin/approve</code>.</td>
       </tr>
     </tbody>
   </table>

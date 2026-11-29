@@ -4,11 +4,11 @@ import { fileURLToPath } from "node:url";
 import { load } from "cheerio";
 
 export const repositoryRoot = resolve(dirname(fileURLToPath(import.meta.url)), "..");
-export const pageOrder = ["index", "getting-started", "tools", "configuration", "deploy", "scenario-product-backlog", "contributing"];
+export const pageOrder = ["index", "getting-started", "tools", "configuration", "deploy", "cowork", "scenario-product-backlog", "contributing"];
 export const navigationGroups = [
   { key: "start", pages: ["index", "getting-started"] },
   { key: "reference", pages: ["tools", "configuration"] },
-  { key: "guides", pages: ["deploy", "scenario-product-backlog"] },
+  { key: "guides", pages: ["deploy", "cowork", "scenario-product-backlog"] },
   { key: "project", pages: ["contributing"] },
 ];
 export const publicUrl = "https://peter-n91.github.io/hve-squad-mcp/";
