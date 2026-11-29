@@ -1,0 +1,182 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Cowork &amp; Per-User GitHub — hve-squad-mcp</title>
+  <meta name="description" content="Connect Microsoft 365 Copilot Cowork and Code via the dynamic v1.29 plugin, choose your licensing mode, and configure opt-in per-user GitHub Copilot identity." />
+  <link rel="icon" type="image/svg+xml" href="assets/logo.svg" />
+  <link rel="stylesheet" href="assets/style.css" />
+</head>
+<body>
+<header class="site">
+  <nav class="site">
+    <a class="brand" href="index.html"><img src="assets/logo.svg" alt="" /><span class="wordmark">hve<span class="dot">-</span>squad<span class="tag">mcp</span></span></a>
+    <span class="links">
+      <a class="nav" href="index.html">Home</a>
+      <a class="nav" href="getting-started.html">Getting started</a>
+      <a class="nav" href="tools.html">Tools</a>
+      <a class="nav" href="deploy.html">Deploy</a>
+      <a class="nav" href="cowork.html" aria-current="page">Cowork &amp; Per-User</a>
+      <a class="nav" href="configuration.html">Configuration</a>
+      <a class="nav" href="scenario-product-backlog.html">Scenario</a>
+      <a class="nav" href="contributing.html">Contributing</a>
+      <a class="nav" href="https://github.com/Peter-N91/hve-squad-mcp">GitHub</a>
+    </span>
+  </nav>
+</header>
+
+<main>
+  <h1>Cowork, Code &amp; Per-User GitHub</h1>
+  <p class="lead">
+    The dynamic <strong>manifest v1.29</strong> plugin connects Microsoft 365 Copilot Cowork and Code to your deployed
+    HVE Squad MCP server with live <code>tools/list</code> discovery, OneDrive/SharePoint project continuity, and
+    opt-in <strong>per-user GitHub Copilot</strong> identity.
+  </p>
+
+  <h2>Licensing and billing modes</h2>
+  <p>
+    Every user needs their own Microsoft 365 Copilot / Cowork or Copilot Studio host licence. On the server side,
+    inference licensing depends on the execution mode the operator configures:
+  </p>
+
+  <table>
+    <thead>
+      <tr><th>Mode</th><th>Settings</th><th>Server inference licence / billing</th><th>Intended use</th></tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td><strong>Built-in (Azure OpenAI)</strong><br /><em>default</em></td>
+        <td><code>stageExecutor='builtin'</code>, <code>enablePerUserGithub=false</code></td>
+        <td><strong>No GitHub Copilot licence used.</strong> Billed per token to the operator's Azure OpenAI subscription, capped by <code>SQUAD_MCP_TENANT_COST_CEILING_USD</code>.</td>
+        <td>Production Copilot Studio &amp; Cowork advisory deployments.</td>
+      </tr>
+      <tr>
+        <td><strong>Copilot SDK (shared)</strong></td>
+        <td><code>stageExecutor='copilot'</code>, <code>enablePerUserGithub=false</code></td>
+        <td><strong>Single shared GitHub Copilot identity</strong> supplied via <code>SQUAD_MCP_COPILOT_GITHUB_TOKEN*</code>. Shared quota and attribution.</td>
+        <td><strong>Testing only.</strong> Copilot seats are licensed per person; do not share one seat across production users.</td>
+      </tr>
+      <tr>
+        <td><strong>Copilot SDK (per-user)</strong></td>
+        <td><code>stageExecutor='copilot'</code>, <code>enablePerUserGithub=true</code></td>
+        <td><strong>Per-user GitHub Copilot licence.</strong> Each user signs in with Entra and links their own GitHub account via <code>squad_github_connect</code>; every run consumes that user's own Copilot seat and quota.</td>
+        <td>Single-tenant partner and enterprise pilots where each user brings their own Copilot seat.</td>
+      </tr>
+    </tbody>
+  </table>
+
+  <h2>Dynamic Cowork + Code v1.29 plugin</h2>
+  <p>
+    The primary plugin lives under <code>cowork/</code> and uses M365 app manifest <code>v1.29</code> with one
+    <code>agentConnectors</code> entry and <strong>no pinned</strong> <code>mcpToolDescription</code>. Cowork connects
+    to your HTTPS <code>/mcp</code> endpoint, sends <code>initialize</code>, and discovers the enabled tool surface
+    from <code>tools/list</code> at runtime.
+  </p>
+  <ul>
+    <li><strong><code>hve-project-manager</code></strong> — manages a GUID-bound OneDrive or SharePoint project folder,
+        runs pre-model context preflight, starts all work through <code>squad_run</code>, relays human answers via
+        <code>squad_respond</code>, polls <code>squad_status</code>, and mirrors canonical files via read-only
+        <code>squad_history</code>.</li>
+    <li><strong><code>hve-code-implement</code> (experimental)</strong> — explicit native implementation from versioned
+        saved specs into <code>implementation/</code> with verified evidence receipts. It never replaces the project
+        manager's state ownership or auto-deploys.</li>
+    <li><strong><code>generated/cowork-package/</code></strong> — remains a separate manifest <code>1.28</code> static
+        compatibility package built by <code>npm run generate:cowork</code>; use <code>cowork/</code> for v1.29 testing.</li>
+  </ul>
+
+  <h2>Compile and upload the plugin</h2>
+  <p>
+    Never write live tenant IDs, endpoints, or credentials into tracked repository files. Persist local deployment
+    metadata exclusively under gitignored <code>deploy-output/</code> and compile the uploadable archive with
+    <code>npm run cowork:compile</code> (or the repository's <code>deploy-mcp-cowork</code> agent skill):
+  </p>
+
+  <ol class="steps">
+    <li>
+      <strong>Authorize the Enterprise Token Store</strong> (<code>ab3be6b7-f5df-413d-ac2d-abf1e3fd9c0b</code>) on your
+      Entra resource app under <em>Expose an API</em> for the delegated scopes your users need (<code>Squad.Run</code>,
+      <code>Squad.Memory</code>, and any optional scopes — never grant <code>Squad.Operate</code> to all users), and add
+      redirect URI <code>https://teams.microsoft.com/api/platform/v1.0/oAuthConsentRedirect</code>.
+    </li>
+    <li>
+      <strong>Create a Microsoft Entra SSO registration</strong> in the Teams Developer Portal pointing Base URL at
+      <code>https://&lt;FQDN&gt;/mcp</code>, then add the generated Application ID URI to your Entra app's
+      <code>identifierUris</code> (see
+      <a href="https://github.com/Peter-N91/hve-squad-mcp/blob/main/cowork/SETUP.md">cowork/SETUP.md</a>).
+    </li>
+    <li>
+      <strong>Save local config and compile</strong> into <code>deploy-output/hve-squad-cowork.zip</code>:
+      <pre><code>npm run generate:cowork:plugin:check
+npm run cowork:compile -- --save-config \
+  --fqdn "&lt;CONTAINER_APP_FQDN&gt;" \
+  --oauth-reference-id "&lt;OAUTH_CLIENT_REGISTRATION_ID&gt;" \
+  --tenant-id "&lt;ENTRA_TENANT_ID&gt;" \
+  --resource-client-id "&lt;SQUAD_RESOURCE_CLIENT_ID&gt;"</code></pre>
+    </li>
+    <li>
+      <strong>Optionally verify live discovery</strong> against the deployed server before uploading:
+      <pre><code>npm run cowork:compile -- --verify-live --bearer-token "&lt;ACCESS_TOKEN&gt;"</code></pre>
+    </li>
+    <li>
+      <strong>Upload in Cowork:</strong> open <strong>Customize → Plugins → Upload plugin</strong> and select
+      <code>deploy-output/hve-squad-cowork.zip</code>. Subsequent rebuilds reuse
+      <code>deploy-output/mcp-deployment.local.json</code> via <code>npm run cowork:compile</code> or
+      <code>pwsh -NoProfile -File cowork/pack.ps1</code>.
+    </li>
+  </ol>
+
+  <h2>Per-user GitHub identity and isolation</h2>
+  <p>
+    When <code>SQUAD_MCP_PER_USER_GITHUB_ENABLED=true</code> is enabled alongside
+    <code>SQUAD_MCP_STAGE_EXECUTOR=copilot</code>, both Cowork and Copilot Studio share one user-scoped identity and
+    storage boundary (full checklist in
+    <a href="https://github.com/Peter-N91/hve-squad-mcp/blob/main/docs/reference/per-user-github.md">docs/reference/per-user-github.md</a>):
+  </p>
+
+  <ul>
+    <li><strong>Stable owner key:</strong> validated Entra <code>(tid, oid)</code> — never email, host, or <code>sub</code>.
+        Storage is partitioned by <code>user-</code> plus SHA-256 of <code>JSON.stringify([tid, oid])</code>.</li>
+    <li><strong>End-user connections only:</strong> configure both Cowork and Copilot Studio with end-user Entra
+        credentials, never a shared maker connection.</li>
+    <li><strong>Separate GitHub OAuth link:</strong> users call <code>squad_github_connect</code> to complete a
+        browser Entra ownership check and GitHub App (preferred) or OAuth App grant. Entitlement is verified with zero
+        cache (<code>verifyCacheMs: 0</code>) and rechecked before each turn and every 15 seconds.</li>
+    <li><strong>Pinned link generation:</strong> runs pin a link generation preserved across normal token refreshes.
+        Unlinking takes effect immediately locally; relinking creates a new generation and old runs never silently adopt it.</li>
+    <li><strong>No fallback to shared credentials:</strong> if a user's link is missing or revoked, execution fails
+        closed rather than falling back to a server token. New per-user async runs have a 7-day TTL.</li>
+  </ul>
+
+  <h2>Current hosting constraints</h2>
+  <div class="callout warn">
+    <p>
+      <strong>Know these boundaries before exposing per-user Copilot mode to users.</strong>
+    </p>
+  </div>
+  <ul>
+    <li><strong>Single Entra tenant only:</strong> <code>allowedTenants</code> must contain exactly one tenant ID
+        matching <code>linkEntraTenantId</code>. Multi-tenant browser linking is not supported.</li>
+    <li><strong>No Graph / SharePoint memory in per-user mode:</strong> no downstream Entra OBO exchange is implemented,
+        so <code>SQUAD_MCP_MEMORY_BACKEND=graph</code> is disabled. Use Azure Table Storage or durable file storage.</li>
+    <li><strong>Single web replica and distinct worker sandbox:</strong> the Copilot SDK binds to one session-filesystem
+        owner. Pin the web Container App to <code>1</code> replica, mount an existing ACA AzureFile binding
+        (<code>copilotSessionStorageName</code>) at <code>SQUAD_MCP_COPILOT_SESSION_STATE_DIR</code>, and provision a
+        <strong>separate</strong> headless runtime for the worker (<code>workerCopilotCliUrl</code> must differ from
+        <code>copilotCliUrl</code>).</li>
+    <li><strong>Sandbox production hardening:</strong> as documented in
+        <a href="https://github.com/Peter-N91/hve-squad-mcp/blob/main/host/sandbox/README.md">host/sandbox/README.md</a>,
+        multi-tenant hosted production still requires a fresh ephemeral sandbox per run, a replicated session-state
+        store, a private network between server and sandbox, and a network-layer egress proxy blocking cloud metadata
+        endpoints.</li>
+  </ul>
+</main>
+
+<footer class="site">
+  <div class="inner">
+    <span>MIT licensed. Built on <a href="https://github.com/microsoft/hve-squad">hve-squad</a>.</span>
+    <span><a href="https://github.com/Peter-N91/hve-squad-mcp">GitHub</a> · <a href="https://github.com/Peter-N91/hve-squad-mcp/blob/main/CHANGELOG.md">Changelog</a></span>
+  </div>
+</footer>
+</body>
+</html>

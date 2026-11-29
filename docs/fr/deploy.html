@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Déployer — hve-squad-mcp</title>
-  <meta name="description" content="Déployez le serveur MCP hve-squad sur Container Apps dans votre propre locataire Azure et accédez-y depuis Copilot Studio via HTTP authentifié." />
+  <meta name="description" content="Déployez le serveur MCP hve-squad sur Container Apps dans votre propre locataire Azure et accédez-y depuis Copilot Studio et Microsoft 365 Copilot Cowork via HTTP authentifié." />
   <link rel="icon" type="image/svg+xml" href="../assets/logo.svg" />
   <link rel="stylesheet" href="../assets/style.css" />
 </head>
@@ -17,6 +17,7 @@
       <a class="nav" href="getting-started.html">Démarrage</a>
       <a class="nav" href="tools.html">Outils</a>
       <a class="nav" href="deploy.html" aria-current="page">Déployer</a>
+      <a class="nav" href="cowork.html">Cowork et par utilisateur</a>
       <a class="nav" href="configuration.html">Configuration</a>
       <a class="nav" href="scenario-product-backlog.html">Scénario</a>
       <a class="nav" href="contributing.html">Contribution</a>
@@ -28,7 +29,9 @@
 <main>
   <h1>Déployer dans votre propre locataire</h1>
   <p class="lead">
-    En mode intégré, l'invocation du persona s'exécute côté serveur auprès de votre déploiement Azure OpenAI, sous authentification Entra. C'est ce qui rend le squad accessible depuis Copilot Studio — et ce qui entraîne des coûts.
+    En mode intégré, l'invocation du persona s'exécute côté serveur auprès de votre déploiement Azure OpenAI — ou d'un
+    bac à sable headless GitHub Copilot SDK en option — sous authentification Entra. C'est ce qui rend le squad
+    accessible depuis Copilot Studio et Microsoft 365 Copilot Cowork, et ce qui détermine la facturation de l'inférence.
   </p>
 
   <div class="callout">
@@ -44,7 +47,9 @@
     <li><strong>Azure Key Vault</strong> — les secrets de l'opérateur ; l'application les lit via son identité managée.</li>
     <li><strong>Azure OpenAI</strong> — le backend du modèle. <strong>C'est ici que les dépenses réelles commencent.</strong></li>
     <li><strong>Une inscription d'application Entra</strong> — le serveur de ressources dont l'URI d'ID d'application devient l'audience du jeton.</li>
-    <li><strong>En option</strong>, Azure Table Storage pour la persistance de l'état d'exécution, et Blob Storage pour les rendus et le stockage des contenus de mémoire dépassant la limite.</li>
+    <li><strong>En option</strong>, Azure Table Storage pour la persistance de l'état d'exécution, Blob Storage pour les
+        rendus et le débordement mémoire, et — lorsque <code>stageExecutor='copilot'</code> — des bacs à sable Linux
+        headless Copilot SDK externes ainsi qu'un volume de session ACA AzureFile (<code>copilotSessionStorageName</code>).</li>
   </ul>
   <p>Tout est défini en Bicep dans <code>host/infra/</code>. Aucune procédure via une interface graphique n'est prévue.</p>
 
@@ -52,11 +57,11 @@
   <ol class="steps">
     <li><strong>Déployez l'identité.</strong> Fédération OIDC pour la CI, ou <code>az login</code> en local pour une exécution manuelle.</li>
     <li><strong>Inscrivez l'application Entra et exposez l'API.</strong> L'URI d'ID d'application est l'audience que le serveur exige pour chaque jeton. Exposez une étendue d'autorisation par outil, ainsi que le rôle d'application <code>Squad.Operate</code> pour l'opérateur chargé de débloquer les exécutions suspendues.</li>
-    <li><strong>Provisionnez Azure OpenAI.</strong> Les dépenses réelles commencent ici. Le point de terminaison doit figurer dans la liste des points de terminaison de modèles autorisés par le serveur ; sinon, celui-ci refuse de démarrer.</li>
-    <li><strong>Renseignez les paramètres de déploiement</strong> dans <code>host/infra/main.bicepparam</code>.</li>
+    <li><strong>Provisionnez Azure OpenAI (ou des runtimes Copilot SDK externes).</strong> Les dépenses réelles commencent ici. Tout point de terminaison Azure OpenAI doit figurer dans la liste des points de terminaison de modèles autorisés par le serveur ; sinon, celui-ci refuse de démarrer.</li>
+    <li><strong>Renseignez un fichier de paramètres privé ignoré par Git</strong>, tel que <code>host/infra/main.local.bicepparam</code> — conservez <code>host/infra/main.bicepparam</code> versionné avec des espaces réservés uniquement afin qu'aucun identifiant de locataire ni point de terminaison n'entre dans le code source.</li>
     <li><strong>Construisez l'image dans ACR</strong> et déployez l'application Container Apps, Key Vault et l'identité managée.</li>
-    <li><strong>Accordez à l'identité de l'application l'accès à Azure OpenAI</strong> — selon le principe du moindre privilège, sans clés dans la configuration.</li>
-    <li><strong>Importez le connecteur dans Copilot Studio</strong> depuis <code>generated/copilot-studio-connector/</code>, dont le contenu est généré et versionné dans le dépôt.</li>
+    <li><strong>Accordez à l'identité de l'application l'accès à Azure OpenAI</strong> (ou aux secrets Key Vault pour Copilot SDK / GitHub par utilisateur) — selon le principe du moindre privilège, sans clés dans la configuration.</li>
+    <li><strong>Connectez votre hôte :</strong> importez <code>generated/copilot-studio-connector/</code> dans Copilot Studio, ou compilez le plugin dynamique Cowork v1.29 dans le dossier ignoré <code>deploy-output/</code> via <code>npm run cowork:compile</code> (voir <a href="cowork.html">Cowork et par utilisateur</a>).</li>
   </ol>
 
   <h2>L'authentification n'est pas négociable</h2>
@@ -104,16 +109,33 @@
     Les exécutions de plus de quatre minutes environ dépassent la durée prise en charge par le traitement d'une requête. Activez le <strong>worker</strong> en arrière-plan (un job ACA) : l'interrogation de l'état devient alors une opération en lecture seule, tandis que le worker mène les exécutions approuvées à leur terme. Le worker nécessite le backend <code>table</code>, pour la même raison que l'ajout de réplicas.
   </p>
 
-  <h2>Coût</h2>
+  <h2>Santé, disponibilité et exécutions longues</h2>
   <p>
-    Le mode délégué est en pratique gratuit — c'est le propre modèle de l'appelant qui exécute l'inférence. En mode intégré, l'inférence côté serveur représente l'essentiel du coût. C'est pourquoi l'hébergement permet de réduire le nombre de réplicas à zéro, et pourquoi les limites d'exécutions simultanées et de coûts par locataire sont des paramètres essentiels, prévus dès la conception. Définissez <code>SQUAD_MCP_TENANT_COST_CEILING_USD</code> avant d'exposer le moindre service à de vrais utilisateurs.
+    <code>GET /healthz</code> signale l'état de fonctionnement du processus. <code>GET /readyz</code> renvoie
+    <code>200</code> uniquement lorsque l'exécuteur actif est prêt (pour <code>stageExecutor='copilot'</code>, le ping
+    du bac à sable et la vérification d'identité Copilot doivent tous deux réussir ; sinon <code>503</code>). Sans
+    worker en arrière-plan, une interrogation <code>squad_status</code> attend au maximum 30 secondes avant de renvoyer
+    <code>run_already_in_flight</code> pendant que l'exécution se poursuit dans le processus, évitant ainsi le plafond
+    d'entrée de 240 secondes d'Azure Container Apps.
+  </p>
+
+  <h2>Coût et licences</h2>
+  <p>
+    Le mode délégué est en pratique gratuit — c'est le propre modèle de l'appelant qui exécute l'inférence. En mode
+    intégré distant, l'inférence est soit facturée au jeton sur votre déploiement Azure OpenAI
+    (<code>stageExecutor='builtin'</code>, plafonné par <code>SQUAD_MCP_TENANT_COST_CEILING_USD</code>), soit acheminée
+    via le runtime Copilot SDK en option (<code>stageExecutor='copilot'</code>) en utilisant la propre licence GitHub
+    Copilot de chaque utilisateur connecté lorsque <code>enablePerUserGithub=true</code> (voir
+    <a href="cowork.html">Cowork et par utilisateur</a> pour les trois modes de licence).
   </p>
 
   <h2>Ce que ce déploiement ne fait délibérément pas</h2>
   <ul>
     <li>Il n'écrit pas dans Azure DevOps, Jira ou GitHub. Jamais. Un connecteur natif certifié s'en charge.</li>
-    <li>Il n'exécute ni code ni déploiement. Le mode intégré est consultatif : du texte finalisé, ainsi qu'un rendu <code>.pptx</code> déterministe.</li>
-    <li>Il ne cible pas encore Microsoft 365 Copilot ni Cowork.</li>
+    <li>Il n'exécute pas de déploiements en production sans supervision. Les sorties côté serveur sont des livrables
+        consultatifs ainsi que des conversions déterministes <code>.pptx</code>, Markdown vers DOCX et DOT vers PNG.</li>
+    <li>Le mode GitHub par utilisateur est limité à un seul locataire Entra, n'implémente aucun échange Entra OBO en aval
+        (la mémoire Graph est désactivée) et ne prend pas en charge le partage de projets entre utilisateurs.</li>
     <li>Il ne débloque automatiquement aucun point de contrôle, quelle que soit la configuration.</li>
   </ul>
 

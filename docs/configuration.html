@@ -17,6 +17,7 @@
       <a class="nav" href="getting-started.html">Getting started</a>
       <a class="nav" href="tools.html">Tools</a>
       <a class="nav" href="deploy.html">Deploy</a>
+      <a class="nav" href="cowork.html">Cowork &amp; Per-User</a>
       <a class="nav" href="configuration.html" aria-current="page">Configuration</a>
       <a class="nav" href="scenario-product-backlog.html">Scenario</a>
       <a class="nav" href="contributing.html">Contributing</a>
@@ -44,7 +45,8 @@
   <table>
     <thead><tr><th>Variable</th><th>Required</th><th>Notes</th></tr></thead>
     <tbody>
-      <tr><td><code>SQUAD_MCP_AUDIENCE</code></td><td>yes</td><td>The resource-server token audience. No default — an audience-less server would accept tokens minted for anything.</td></tr>
+      <tr><td><code>SQUAD_MCP_AUDIENCE</code></td><td>yes</td><td>The resource-server token audience (accepts a comma-separated list of exact-match aliases of the same resource app). No default — an audience-less server would accept tokens minted for anything.</td></tr>
+      <tr><td><code>SQUAD_MCP_ALLOWED_CLIENTS</code></td><td>per-user</td><td>JSON map of every accepted audience to its non-empty allowed client ID list (enforces <code>azp</code>/<code>appid</code>). Required in per-user mode.</td></tr>
       <tr><td><code>SQUAD_MCP_ALLOWED_ISSUERS</code></td><td>—</td><td>Comma-separated issuer allow-list.</td></tr>
       <tr><td><code>SQUAD_MCP_ALLOWED_TENANTS</code></td><td>—</td><td>Comma-separated tenant allow-list.</td></tr>
       <tr><td><code>SQUAD_MCP_ALLOWED_ORIGINS</code></td><td>—</td><td>Strict allow-list. A literal <code>*</code> is rejected at startup.</td></tr>
@@ -59,6 +61,13 @@
       <tr><td><code>SQUAD_MCP_ALLOWED_MODEL_ENDPOINTS</code></td><td>—</td><td>The endpoints this server may ever call. Exfiltration defence.</td></tr>
       <tr><td><code>SQUAD_MCP_MODEL_DEPLOYMENT</code></td><td>—</td><td>The Azure OpenAI deployment name.</td></tr>
       <tr><td><code>SQUAD_MCP_MODEL_API_VERSION</code></td><td><code>2024-10-21</code></td><td></td></tr>
+      <tr><td><code>SQUAD_MCP_MODEL_API</code></td><td><code>chat-completions</code></td><td><code>chat-completions</code> or <code>responses</code>. Fails fast on incompatible capability combinations.</td></tr>
+      <tr><td><code>SQUAD_MCP_MODEL_CHAT_PROFILE</code></td><td>—</td><td>Optional chat profile selector for model capability preflight.</td></tr>
+      <tr><td><code>SQUAD_MCP_MODEL_MAX_OUTPUT_TOKENS</code></td><td>—</td><td>Optional per-call output token cap.</td></tr>
+      <tr><td><code>SQUAD_MCP_MODEL_REASONING_EFFORT</code></td><td>—</td><td>Optional reasoning effort level for reasoning-capable deployments.</td></tr>
+      <tr><td><code>SQUAD_MCP_MODEL_VERBOSITY</code></td><td>—</td><td>Optional verbosity control where supported by the model API.</td></tr>
+      <tr><td><code>SQUAD_MCP_PRICE_CACHED_INPUT_PER_MTOK</code></td><td>—</td><td>Optional cached-input USD rate per million tokens for cost accounting.</td></tr>
+      <tr><td><code>SQUAD_MCP_PRICE_CACHE_WRITE_PER_MTOK</code></td><td>—</td><td>Optional cache-write USD rate per million tokens for cost accounting.</td></tr>
       <tr><td><code>SQUAD_MCP_TENANT_CONCURRENCY</code></td><td>built-in</td><td>Per-tenant concurrent run cap.</td></tr>
       <tr><td><code>SQUAD_MCP_TENANT_COST_CEILING_USD</code></td><td>built-in</td><td>Per-tenant spend ceiling. Set this before real users.</td></tr>
       <tr><td><code>SQUAD_MCP_SESSION_IDLE_MS</code></td><td>built-in</td><td>Idle session eviction.</td></tr>
@@ -145,6 +154,60 @@
     <thead><tr><th>Variable</th><th>Default</th><th>Notes</th></tr></thead>
     <tbody>
       <tr><td><code>SQUAD_MCP_ENABLE_BUSINESS_TOOLS</code></td><td><code>false</code></td><td>Enables <code>squad_business_plan</code> and <code>squad_backlog</code>. Requires a model endpoint.</td></tr>
+    </tbody>
+  </table>
+
+  <h2>Copilot SDK stage executor</h2>
+  <p>
+    Opt-in backend that drives tool-enabled advisory and upstream <code>0.22.0</code> stages through a disposable
+    Linux sandbox running <code>copilot --headless</code> (see
+    <a href="https://github.com/Peter-N91/hve-squad-mcp/blob/main/host/sandbox/README.md">host/sandbox/README.md</a>).
+    Requires <code>SQUAD_MCP_ENABLE_ARTIFACTS=true</code>, <code>SQUAD_MCP_ENABLE_MEMORY=true</code>, and
+    <code>SQUAD_MCP_MEMORY_AUTO_ENABLED=true</code>.
+  </p>
+  <table>
+    <thead><tr><th>Variable</th><th>Default</th><th>Notes</th></tr></thead>
+    <tbody>
+      <tr><td><code>SQUAD_MCP_STAGE_EXECUTOR</code></td><td><code>builtin</code></td><td><code>builtin</code> (Azure OpenAI) or <code>copilot</code> (GitHub Copilot SDK sandbox).</td></tr>
+      <tr><td><code>SQUAD_MCP_COPILOT_CLI_URL</code></td><td>—</td><td>Endpoint of the headless Copilot runtime (web and worker must each have a distinct runtime owner).</td></tr>
+      <tr><td><code>SQUAD_MCP_COPILOT_CONNECTION_TOKEN</code></td><td>—</td><td>Required 32+ character shared secret authenticating server-to-sandbox RPC.</td></tr>
+      <tr><td><code>SQUAD_MCP_COPILOT_GITHUB_TOKEN</code></td><td>—</td><td>Shared GitHub token for non-per-user testing only (alternatives: <code>SQUAD_MCP_COPILOT_GITHUB_TOKEN_FILE</code>, <code>SQUAD_MCP_COPILOT_GITHUB_TOKEN_COMMAND</code>, selected via <code>SQUAD_MCP_COPILOT_GITHUB_TOKEN_SOURCE</code>). Ignored in per-user mode.</td></tr>
+      <tr><td><code>SQUAD_MCP_COPILOT_IDENTITY_REVERIFY_MS</code></td><td><code>600000</code></td><td>Background entitlement re-verification interval for shared identity mode.</td></tr>
+      <tr><td><code>SQUAD_MCP_UPSTREAM_RUNTIME_ENABLED</code></td><td><code>true</code></td><td>Uses the bundled byte-exact <code>microsoft/hve-squad@0.22.0</code> upstream coordinator after explicit Init.</td></tr>
+      <tr><td><code>SQUAD_MCP_COPILOT_ROUTING</code></td><td><code>off</code></td><td><code>off</code> or <code>economy</code>; also proposes ranked/economy routing at upstream Init without overriding user choice.</td></tr>
+      <tr><td><code>SQUAD_MCP_COPILOT_MODEL</code></td><td>—</td><td>Optional fixed model when native routing is off.</td></tr>
+      <tr><td><code>SQUAD_MCP_COPILOT_TOOLS</code></td><td>—</td><td>Optional explicit built-in sandbox tool list.</td></tr>
+      <tr><td><code>SQUAD_MCP_COPILOT_ALLOW_SHELL</code></td><td><code>true</code></td><td>Set <code>false</code> to disable <code>bash</code> in the sandbox.</td></tr>
+      <tr><td><code>SQUAD_MCP_COPILOT_SUBAGENTS</code></td><td><code>true</code></td><td>Set <code>false</code> to disable parallel pinned sub-agent fan-out via <code>task</code>.</td></tr>
+      <tr><td><code>SQUAD_MCP_COPILOT_ALLOWED_HOSTS</code></td><td>—</td><td>Optional public HTTPS host allow-list (pair with <code>COPILOT_BROWSER_ALLOWED_HOSTS</code> on the sandbox container for <code>squad-browser</code>).</td></tr>
+      <tr><td><code>SQUAD_MCP_COPILOT_SANDBOX_WORKSPACE</code></td><td><code>/workspace</code></td><td>Virtual project mount root inside the sandbox.</td></tr>
+      <tr><td><code>SQUAD_MCP_COPILOT_SESSION_STATE_DIR</code></td><td>temp dir</td><td>Durable directory (e.g. ACA AzureFile mount) for Copilot session logs and checkpoints.</td></tr>
+    </tbody>
+  </table>
+
+  <h2>Per-user GitHub identity</h2>
+  <p>
+    Opt-in mode that binds each signed-in Entra user <code>(tid, oid)</code> to their own GitHub Copilot licence and
+    private storage partition (see <a href="cowork.html">Cowork &amp; Per-User</a> and
+    <a href="https://github.com/Peter-N91/hve-squad-mcp/blob/main/docs/reference/per-user-github.md">docs/reference/per-user-github.md</a>).
+    Requires <code>SQUAD_MCP_STAGE_EXECUTOR=copilot</code>, durable pipeline + worker, table/file memory (Graph disabled),
+    and a single allowed Entra tenant.
+  </p>
+  <table>
+    <thead><tr><th>Variable</th><th>Default</th><th>Notes</th></tr></thead>
+    <tbody>
+      <tr><td><code>SQUAD_MCP_PER_USER_GITHUB_ENABLED</code></td><td><code>false</code></td><td>Master switch. Exposes <code>squad_github_status</code>, <code>squad_github_connect</code>, and <code>squad_github_disconnect</code>.</td></tr>
+      <tr><td><code>SQUAD_MCP_PUBLIC_BASE_URL</code></td><td>—</td><td>Public HTTPS origin (no path) used for Entra and GitHub OAuth callbacks.</td></tr>
+      <tr><td><code>SQUAD_MCP_GITHUB_CLIENT_ID</code></td><td>—</td><td>GitHub App (preferred) or OAuth App client ID.</td></tr>
+      <tr><td><code>SQUAD_MCP_GITHUB_CLIENT_SECRET</code></td><td>—</td><td>Client secret (store in Key Vault; never commit).</td></tr>
+      <tr><td><code>SQUAD_MCP_GITHUB_WEB_URL</code></td><td><code>https://github.com</code></td><td>GitHub web base URL.</td></tr>
+      <tr><td><code>SQUAD_MCP_GITHUB_API_URL</code></td><td><code>https://api.github.com</code></td><td>GitHub API base URL.</td></tr>
+      <tr><td><code>SQUAD_MCP_LINK_ENTRA_CLIENT_ID</code></td><td>—</td><td>Confidential Web Entra client ID for the browser ownership check.</td></tr>
+      <tr><td><code>SQUAD_MCP_LINK_ENTRA_CLIENT_SECRET</code></td><td>—</td><td>Browser Entra client secret (store in Key Vault).</td></tr>
+      <tr><td><code>SQUAD_MCP_LINK_ENTRA_TENANT_ID</code></td><td>—</td><td>Single tenant-specific authority (must match the sole entry in <code>SQUAD_MCP_ALLOWED_TENANTS</code>; never <code>common</code> or <code>organizations</code>).</td></tr>
+      <tr><td><code>SQUAD_MCP_GITHUB_LINK_KEY_B64</code></td><td>—</td><td>Independent 32-byte base64 key encrypting GitHub grants and flows (must differ from <code>SQUAD_MCP_RUN_ENCRYPTION_KEY_B64</code>).</td></tr>
+      <tr><td><code>SQUAD_MCP_GITHUB_LINK_KEY_ID</code></td><td><code>current</code></td><td>Active key ID; pair with <code>SQUAD_MCP_GITHUB_LINK_OLD_KEYS</code> during rotation.</td></tr>
+      <tr><td><code>SQUAD_MCP_GITHUB_LINK_STORE</code></td><td><code>table</code></td><td><code>table</code> (uses <code>SQUAD_MCP_GITHUB_LINK_TABLE</code> and <code>SQUAD_MCP_GITHUB_LINK_FLOW_TABLE</code>) or <code>file</code> (uses <code>SQUAD_MCP_GITHUB_LINK_DIR</code>).</td></tr>
     </tbody>
   </table>
 

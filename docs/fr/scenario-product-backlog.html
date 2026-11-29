@@ -17,6 +17,7 @@
       <a class="nav" href="getting-started.html">Prise en main</a>
       <a class="nav" href="tools.html">Outils</a>
       <a class="nav" href="deploy.html">Déploiement</a>
+      <a class="nav" href="cowork.html">Cowork et par utilisateur</a>
       <a class="nav" href="configuration.html">Configuration</a>
       <a class="nav" href="scenario-product-backlog.html" aria-current="page">Scénario</a>
       <a class="nav" href="contributing.html">Contribuer</a>
@@ -221,6 +222,12 @@ az rest --method GET \
       volontairement sûr : l’identité peut recevoir un accès, mais n’accède encore à rien. Une configuration inachevée
       n’expose donc jamais une bibliothèque à votre insu.
     </p>
+    <p>
+      <strong>Mode GitHub par utilisateur :</strong> si vous activez <code>SQUAD_MCP_PER_USER_GITHUB_ENABLED=true</code>
+      avec l’exécuteur Copilot SDK, <code>SQUAD_MCP_MEMORY_BACKEND=graph</code> est désactivé (aucun échange Entra OBO
+      en aval n’est implémenté). Utilisez le stockage <code>table</code> ou <code>file</code> persistant à la place ;
+      voir <a href="cowork.html">Cowork et par utilisateur</a>.
+    </p>
   </div>
 
   <h3>Artefacts volumineux</h3>
@@ -310,22 +317,26 @@ SQUAD_MCP_MEMORY_DEFAULT_TARGET=azure</code></pre>
   <h2>Partie 4 — Importer le connecteur dans Copilot Studio</h2>
   <ol class="steps">
     <li>
-      Régénérez le connecteur pour qu’il corresponde à votre build, puis remplacez les valeurs provisoires dans
-      <code>generated/copilot-studio-connector/apiDefinition.swagger.json</code> et <code>apiProperties.json</code> :
+      Régénérez le connecteur pour qu’il corresponde à votre build, copiez la sortie dans un espace privé hors contrôle
+      de version, puis remplacez les valeurs provisoires dans
+      <code>generated/copilot-studio-connector/apiDefinition.swagger.json</code> et <code>apiProperties.json</code>
+      (les anciens agents rédigés manuellement sous <code>copilot-studio/parent/</code> et <code>child/</code> sont obsolètes) :
       <pre><code>npm run generate:connector</code></pre>
       <table>
         <thead><tr><th>Valeur provisoire</th><th>Valeur de remplacement</th></tr></thead>
         <tbody>
           <tr><td><code>&lt;SQUAD_MCP_HOST&gt;</code></td><td>le nom de domaine complet (FQDN) de votre Container App, uniquement le nom d’hôte, sans schéma</td></tr>
           <tr><td><code>&lt;ENTRA_TENANT_ID&gt;</code></td><td>l’identifiant de votre locataire</td></tr>
-          <tr><td><code>&lt;ENTRA_CLIENT_ID&gt;</code></td><td>l’identifiant de l’application obtenu à l’étape 2</td></tr>
-          <tr><td><code>&lt;SQUAD_MCP_AUDIENCE&gt;</code></td><td><code>api://&lt;ENTRA_CLIENT_ID&gt;</code></td></tr>
+          <tr><td><code>&lt;ENTRA_CONNECTOR_CLIENT_ID&gt;</code></td><td>l’identifiant client OAuth du connecteur (conservez <code>identityProvider: "aad"</code>, pas <code>aadcertificate</code>)</td></tr>
+          <tr><td><code>&lt;SQUAD_RESOURCE_CLIENT_ID&gt;</code></td><td>l’identifiant de l’application ressource MCP de l’étape 2 (forme <code>api://&lt;SQUAD_RESOURCE_CLIENT_ID&gt;</code>)</td></tr>
         </tbody>
       </table>
     </li>
     <li><strong>Ajoutez un connecteur personnalisé</strong> dans Copilot Studio à partir du fichier OpenAPI. Il déclare
         l’opération <code>x-ms-agentic-protocol: mcp-streamable-1.0</code> <code>/mcp</code>.</li>
-    <li><strong>Finalisez la connexion Entra OAuth 2.0</strong> en accordant le consentement aux étendues de la partie 3.</li>
+    <li><strong>Finalisez la connexion Entra OAuth 2.0 avec les identifiants de l’utilisateur final</strong> (jamais une
+        connexion créateur partagée), en accordant le consentement aux étendues de la partie 3 et en enregistrant l’URL
+        de redirection exacte affichée sur votre application client du connecteur.</li>
     <li><strong>Activez l’orchestration générative</strong> sur l’agent. Sans elle, l’agent ne peut appeler aucun outil MCP :
         c’est de loin la raison la plus fréquente lorsqu’« il ne se passe rien ».</li>
     <li><strong>Ajoutez le connecteur de votre outil de suivi</strong> au même agent : le connecteur certifié Azure DevOps,

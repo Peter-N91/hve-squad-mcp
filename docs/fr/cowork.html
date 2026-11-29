@@ -1,0 +1,187 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Cowork et GitHub par utilisateur — hve-squad-mcp</title>
+  <meta name="description" content="Connectez Microsoft 365 Copilot Cowork et Code via le plugin dynamique v1.29, choisissez votre mode de licence et configurez l’identité GitHub Copilot par utilisateur." />
+  <link rel="icon" type="image/svg+xml" href="../assets/logo.svg" />
+  <link rel="stylesheet" href="../assets/style.css" />
+</head>
+<body>
+<header class="site">
+  <nav class="site">
+    <a class="brand" href="index.html"><img src="../assets/logo.svg" alt="" /><span class="wordmark">hve<span class="dot">-</span>squad<span class="tag">mcp</span></span></a>
+    <span class="links">
+      <a class="nav" href="index.html">Accueil</a>
+      <a class="nav" href="getting-started.html">Bien démarrer</a>
+      <a class="nav" href="tools.html">Outils</a>
+      <a class="nav" href="deploy.html">Déploiement</a>
+      <a class="nav" href="cowork.html" aria-current="page">Cowork et par utilisateur</a>
+      <a class="nav" href="configuration.html">Configuration</a>
+      <a class="nav" href="scenario-product-backlog.html">Scénario</a>
+      <a class="nav" href="contributing.html">Contribuer</a>
+      <a class="nav" href="https://github.com/Peter-N91/hve-squad-mcp">GitHub</a>
+    </span>
+  </nav>
+</header>
+
+<main>
+  <h1>Cowork, Code et GitHub par utilisateur</h1>
+  <p class="lead">
+    Le plugin dynamique <strong>manifest v1.29</strong> connecte Microsoft 365 Copilot Cowork et Code à votre serveur
+    MCP HVE Squad déployé, avec découverte <code>tools/list</code> à l’exécution, continuité de projet OneDrive/SharePoint
+    et identité <strong>GitHub Copilot par utilisateur</strong> en option.
+  </p>
+
+  <h2>Modes de licence et de facturation</h2>
+  <p>
+    Chaque utilisateur doit disposer de sa propre licence Microsoft 365 Copilot / Cowork ou Copilot Studio. Côté
+    serveur, la licence d’inférence dépend du mode d’exécution configuré par l’opérateur :
+  </p>
+
+  <table>
+    <thead>
+      <tr><th>Mode</th><th>Paramètres</th><th>Licence / facturation côté serveur</th><th>Usage prévu</th></tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td><strong>Intégré (Azure OpenAI)</strong><br /><em>par défaut</em></td>
+        <td><code>stageExecutor='builtin'</code>, <code>enablePerUserGithub=false</code></td>
+        <td><strong>Aucune licence GitHub Copilot utilisée.</strong> Facturé au jeton sur l’abonnement Azure OpenAI de l’opérateur, plafonné par <code>SQUAD_MCP_TENANT_COST_CEILING_USD</code>.</td>
+        <td>Déploiements consultatifs en production pour Copilot Studio et Cowork.</td>
+      </tr>
+      <tr>
+        <td><strong>Copilot SDK (partagé)</strong></td>
+        <td><code>stageExecutor='copilot'</code>, <code>enablePerUserGithub=false</code></td>
+        <td><strong>Une seule identité GitHub Copilot partagée</strong> fournie via <code>SQUAD_MCP_COPILOT_GITHUB_TOKEN*</code>. Quota et attribution partagés.</td>
+        <td><strong>Tests uniquement.</strong> Les licences Copilot sont nominatives ; ne partagez pas un siège unique en production.</td>
+      </tr>
+      <tr>
+        <td><strong>Copilot SDK (par utilisateur)</strong></td>
+        <td><code>stageExecutor='copilot'</code>, <code>enablePerUserGithub=true</code></td>
+        <td><strong>Licence GitHub Copilot par utilisateur.</strong> Chaque utilisateur s’authentifie avec Entra et lie son propre compte GitHub via <code>squad_github_connect</code> ; chaque exécution consomme sa propre licence et son propre quota Copilot.</td>
+        <td>Pilotes partenaires et entreprise mono-locataire où chaque utilisateur utilise sa propre licence Copilot.</td>
+      </tr>
+    </tbody>
+  </table>
+
+  <h2>Plugin dynamique Cowork + Code v1.29</h2>
+  <p>
+    Le plugin principal se trouve sous <code>cowork/</code> et utilise le manifeste d’application M365
+    <code>v1.29</code> avec une seule entrée <code>agentConnectors</code> et <strong>sans</strong>
+    <code>mcpToolDescription</code> figé. Cowork se connecte à votre point de terminaison HTTPS <code>/mcp</code>,
+    envoie <code>initialize</code> et découvre les outils activés via <code>tools/list</code> à l’exécution.
+  </p>
+  <ul>
+    <li><strong><code>hve-project-manager</code></strong> — gère un dossier de projet OneDrive ou SharePoint lié par GUID,
+        exécute le contrôle de contexte pré-modèle, lance tout travail via <code>squad_run</code>, transmet les réponses
+        humaines via <code>squad_respond</code>, interroge <code>squad_status</code> et réplique les fichiers canoniques
+        en lecture seule via <code>squad_history</code>.</li>
+    <li><strong><code>hve-code-implement</code> (expérimental)</strong> — implémentation native explicite à partir de
+        spécifications versionnées dans <code>implementation/</code> avec reçus de preuve vérifiés. Ne remplace jamais la
+        gouvernance d’état du chef de projet et ne déploie jamais automatiquement.</li>
+    <li><strong><code>generated/cowork-package/</code></strong> — reste un paquet statique séparé compatible manifeste
+        <code>1.28</code> généré par <code>npm run generate:cowork</code> ; utilisez <code>cowork/</code> pour tester v1.29.</li>
+  </ul>
+
+  <h2>Compiler et téléverser le plugin</h2>
+  <p>
+    N’écrivez jamais d’identifiants de locataire, de points de terminaison ni de secrets dans les fichiers suivis par
+    Git. Conservez les métadonnées locales de déploiement exclusivement dans <code>deploy-output/</code> (ignoré par
+    Git) et compilez l’archive téléversable avec <code>npm run cowork:compile</code> (ou la compétence d’agent
+    <code>deploy-mcp-cowork</code> du dépôt) :
+  </p>
+
+  <ol class="steps">
+    <li>
+      <strong>Autorisez Enterprise Token Store</strong> (<code>ab3be6b7-f5df-413d-ac2d-abf1e3fd9c0b</code>) sur votre
+      application ressource Entra dans <em>Exposer une API</em> pour les portées déléguées nécessaires (<code>Squad.Run</code>,
+      <code>Squad.Memory</code> et les portées optionnelles — n’accordez jamais <code>Squad.Operate</code> à tous les
+      utilisateurs), et ajoutez l’URI de redirection <code>https://teams.microsoft.com/api/platform/v1.0/oAuthConsentRedirect</code>.
+    </li>
+    <li>
+      <strong>Créez un enregistrement Microsoft Entra SSO</strong> dans le portail développeur Teams avec l’URL de base
+      <code>https://&lt;FQDN&gt;/mcp</code>, puis ajoutez l’URI d’ID d’application généré aux
+      <code>identifierUris</code> de votre application Entra (voir
+      <a href="https://github.com/Peter-N91/hve-squad-mcp/blob/main/cowork/SETUP.md">cowork/SETUP.md</a>).
+    </li>
+    <li>
+      <strong>Enregistrez la configuration locale et compilez</strong> dans <code>deploy-output/hve-squad-cowork.zip</code> :
+      <pre><code>npm run generate:cowork:plugin:check
+npm run cowork:compile -- --save-config \
+  --fqdn "&lt;CONTAINER_APP_FQDN&gt;" \
+  --oauth-reference-id "&lt;OAUTH_CLIENT_REGISTRATION_ID&gt;" \
+  --tenant-id "&lt;ENTRA_TENANT_ID&gt;" \
+  --resource-client-id "&lt;SQUAD_RESOURCE_CLIENT_ID&gt;"</code></pre>
+    </li>
+    <li>
+      <strong>Vérifiez éventuellement la découverte en direct</strong> sur le serveur déployé avant le téléversement :
+      <pre><code>npm run cowork:compile -- --verify-live --bearer-token "&lt;ACCESS_TOKEN&gt;"</code></pre>
+    </li>
+    <li>
+      <strong>Téléversez dans Cowork :</strong> ouvrez <strong>Customize → Plugins → Upload plugin</strong> et sélectionnez
+      <code>deploy-output/hve-squad-cowork.zip</code>. Les compilations suivantes réutilisent
+      <code>deploy-output/mcp-deployment.local.json</code> via <code>npm run cowork:compile</code> ou
+      <code>pwsh -NoProfile -File cowork/pack.ps1</code>.
+    </li>
+  </ol>
+
+  <h2>Identité GitHub par utilisateur et isolation</h2>
+  <p>
+    Lorsque <code>SQUAD_MCP_PER_USER_GITHUB_ENABLED=true</code> est activé avec
+    <code>SQUAD_MCP_STAGE_EXECUTOR=copilot</code>, Cowork et Copilot Studio partagent la même frontière d’identité et
+    de stockage par utilisateur (liste complète dans
+    <a href="https://github.com/Peter-N91/hve-squad-mcp/blob/main/docs/reference/per-user-github.md">docs/reference/per-user-github.md</a>) :
+  </p>
+
+  <ul>
+    <li><strong>Clé de propriétaire stable :</strong> couple Entra validé <code>(tid, oid)</code> — jamais l’e-mail,
+        l’hôte ni <code>sub</code>. Le stockage est partitionné par <code>user-</code> suivi du SHA-256 de
+        <code>JSON.stringify([tid, oid])</code>.</li>
+    <li><strong>Connexions utilisateur final uniquement :</strong> configurez Cowork et Copilot Studio avec des
+        identifiants Entra utilisateur final, jamais une connexion créateur partagée.</li>
+    <li><strong>Lien OAuth GitHub séparé :</strong> les utilisateurs appellent <code>squad_github_connect</code> pour
+        effectuer une vérification Entra dans le navigateur puis autoriser la GitHub App (recommandé) ou l’OAuth App.
+        L’éligibilité est vérifiée sans cache (<code>verifyCacheMs: 0</code>), avant chaque tour et toutes les 15 secondes.</li>
+    <li><strong>Génération de lien figée :</strong> chaque exécution fige une génération de lien préservée lors des
+        rafraîchissements normaux de jeton. La déconnexion prend effet immédiatement localement ; une reconnexion crée
+        une nouvelle génération que les anciennes exécutions n’adoptent jamais silencieusement.</li>
+    <li><strong>Aucun repli sur des identifiants partagés :</strong> si le lien d’un utilisateur est absent ou révoqué,
+        l’exécution échoue de manière fermée sans jamais utiliser un jeton serveur. Les nouvelles exécutions asynchrones
+        par utilisateur ont une durée de vie de 7 jours.</li>
+  </ul>
+
+  <h2>Contraintes d’hébergement actuelles</h2>
+  <div class="callout warn">
+    <p>
+      <strong>Connaissez ces limites avant d’exposer le mode Copilot par utilisateur.</strong>
+    </p>
+  </div>
+  <ul>
+    <li><strong>Un seul locataire Entra :</strong> <code>allowedTenants</code> doit contenir exactement un identifiant
+        de locataire correspondant à <code>linkEntraTenantId</code>. La liaison navigateur multi-locataire n’est pas prise en charge.</li>
+    <li><strong>Pas de mémoire Graph / SharePoint en mode par utilisateur :</strong> aucun échange Entra OBO en aval
+        n’est implémenté ; <code>SQUAD_MCP_MEMORY_BACKEND=graph</code> est donc désactivé. Utilisez Azure Table Storage
+        ou un stockage fichier durable.</li>
+    <li><strong>Un seul réplica web et bac à sable worker distinct :</strong> le SDK Copilot se lie à un seul propriétaire
+        de système de fichiers de session. Fixez la Container App web à <code>1</code> réplica, montez une liaison ACA
+        AzureFile existante (<code>copilotSessionStorageName</code>) sur <code>SQUAD_MCP_COPILOT_SESSION_STATE_DIR</code>,
+        et provisionnez un runtime headless <strong>distinct</strong> pour le worker (<code>workerCopilotCliUrl</code>
+        doit différer de <code>copilotCliUrl</code>).</li>
+    <li><strong>Durcissement de production du bac à sable :</strong> comme documenté dans
+        <a href="https://github.com/Peter-N91/hve-squad-mcp/blob/main/host/sandbox/README.md">host/sandbox/README.md</a>,
+        une production hébergée multi-locataire nécessite encore un bac à sable éphémère par exécution, un magasin d’état
+        de session répliqué, un réseau privé entre serveur et bac à sable, et un proxy de sortie réseau bloquant les
+        métadonnées cloud.</li>
+  </ul>
+</main>
+
+<footer class="site">
+  <div class="inner">
+    <span>Sous licence MIT. Basé sur <a href="https://github.com/microsoft/hve-squad">hve-squad</a>.</span>
+    <span><a href="https://github.com/Peter-N91/hve-squad-mcp">GitHub</a> · <a href="https://github.com/Peter-N91/hve-squad-mcp/blob/main/CHANGELOG.md">Journal des modifications</a></span>
+  </div>
+</footer>
+</body>
+</html>

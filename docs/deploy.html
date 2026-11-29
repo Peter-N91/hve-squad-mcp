@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Deploy — hve-squad-mcp</title>
-  <meta name="description" content="Deploy the hve-squad MCP server to your own Azure tenant on Container Apps, and reach it from Copilot Studio over authenticated HTTP." />
+  <meta name="description" content="Deploy the hve-squad MCP server to your own Azure tenant on Container Apps, and reach it from Copilot Studio and Microsoft 365 Copilot Cowork over authenticated HTTP." />
   <link rel="icon" type="image/svg+xml" href="assets/logo.svg" />
   <link rel="stylesheet" href="assets/style.css" />
 </head>
@@ -17,6 +17,7 @@
       <a class="nav" href="getting-started.html">Getting started</a>
       <a class="nav" href="tools.html">Tools</a>
       <a class="nav" href="deploy.html" aria-current="page">Deploy</a>
+      <a class="nav" href="cowork.html">Cowork &amp; Per-User</a>
       <a class="nav" href="configuration.html">Configuration</a>
       <a class="nav" href="scenario-product-backlog.html">Scenario</a>
       <a class="nav" href="contributing.html">Contributing</a>
@@ -28,8 +29,9 @@
 <main>
   <h1>Deploy to your own tenant</h1>
   <p class="lead">
-    Embedded mode runs the dispatch server-side against your Azure OpenAI deployment, behind Entra authentication.
-    That is what makes the squad reachable from Copilot Studio — and what makes it cost money.
+    Embedded mode runs the dispatch server-side against your Azure OpenAI deployment — or an opt-in headless GitHub
+    Copilot SDK sandbox — behind Entra authentication. That is what makes the squad reachable from Copilot Studio and
+    Microsoft 365 Copilot Cowork, and what determines how inference is billed.
   </p>
 
   <div class="callout">
@@ -48,7 +50,9 @@
     <li><strong>Azure Key Vault</strong> — operator secrets; the app reads them through its managed identity.</li>
     <li><strong>Azure OpenAI</strong> — the model backend. <strong>This is where real spend begins.</strong></li>
     <li><strong>An Entra app registration</strong> — the resource server whose Application ID URI becomes the token audience.</li>
-    <li><strong>Optionally</strong> Azure Table Storage for durable run state, and Blob Storage for renders and memory overflow.</li>
+    <li><strong>Optionally</strong> Azure Table Storage for durable run state, Blob Storage for renders and memory
+        overflow, and — when <code>stageExecutor='copilot'</code> — external headless Copilot SDK Linux sandboxes plus
+        an ACA AzureFile session volume (<code>copilotSessionStorageName</code>).</li>
   </ul>
   <p>Everything is expressed as Bicep in <code>host/infra/</code>. There is no click-through path.</p>
 
@@ -58,13 +62,17 @@
     <li><strong>Register the Entra app and expose the API.</strong> The Application ID URI is the audience the server
         enforces on every token. Expose one scope per tool, plus the <code>Squad.Operate</code> app role for the
         operator who releases held runs.</li>
-    <li><strong>Provision Azure OpenAI.</strong> Real spend starts here. The endpoint must appear in the server's
-        model-endpoint allow-list, or the server refuses to start.</li>
-    <li><strong>Fill in the deployment parameters</strong> in <code>host/infra/main.bicepparam</code>.</li>
+    <li><strong>Provision Azure OpenAI (or external Copilot SDK runtimes).</strong> Real spend starts here. Any Azure
+        OpenAI endpoint must appear in the server's model-endpoint allow-list, or the server refuses to start.</li>
+    <li><strong>Fill in a private, gitignored parameter file</strong> such as <code>host/infra/main.local.bicepparam</code>
+        — keep the committed <code>host/infra/main.bicepparam</code> placeholder-only so tenant IDs and endpoints never
+        enter source control.</li>
     <li><strong>Build the image in ACR</strong> and deploy the Container App, Key Vault, and managed identity.</li>
-    <li><strong>Grant the app identity access to Azure OpenAI</strong> — least privilege, no keys in configuration.</li>
-    <li><strong>Import the connector into Copilot Studio</strong> from
-        <code>generated/copilot-studio-connector/</code>, which is generated and committed.</li>
+    <li><strong>Grant the app identity access to Azure OpenAI</strong> (or Key Vault secrets for Copilot SDK / per-user
+        GitHub) — least privilege, no keys in configuration.</li>
+    <li><strong>Connect your host:</strong> import <code>generated/copilot-studio-connector/</code> into Copilot Studio,
+        or compile the dynamic v1.29 Cowork plugin into gitignored <code>deploy-output/</code> via
+        <code>npm run cowork:compile</code> (see <a href="cowork.html">Cowork &amp; Per-User</a>).</li>
   </ol>
 
   <h2>Authentication is non-negotiable</h2>
@@ -123,20 +131,32 @@
     the <code>table</code> backend, for the same reason scale-out does.
   </p>
 
-  <h2>Cost</h2>
+  <h2>Health, readiness, and long runs</h2>
   <p>
-    Delegated mode is effectively free — the caller's own model runs the inference. Embedded mode is dominated by
-    server-side inference, which is why hosting is scale-to-zero and why per-tenant concurrency and a per-tenant cost
-    ceiling are first-class settings rather than afterthoughts. Set
-    <code>SQUAD_MCP_TENANT_COST_CEILING_USD</code> before you expose anything to real users.
+    <code>GET /healthz</code> reports process liveness. <code>GET /readyz</code> returns <code>200</code> only when the
+    active executor is ready (for <code>stageExecutor='copilot'</code>, both the sandbox runtime ping and Copilot
+    identity verification must pass; otherwise <code>503</code>). Without a background worker, a
+    <code>squad_status</code> poll waits at most 30 seconds before returning <code>run_already_in_flight</code> while
+    the run continues in-process, preventing Azure Container Apps' 240-second ingress ceiling from disconnecting clients.
+  </p>
+
+  <h2>Cost and licensing</h2>
+  <p>
+    Delegated mode is effectively free — the caller's own model runs the inference. In remote embedded mode, inference
+    is either billed per token to your Azure OpenAI deployment (<code>stageExecutor='builtin'</code>, capped by
+    <code>SQUAD_MCP_TENANT_COST_CEILING_USD</code>) or routed through the opt-in Copilot SDK runtime
+    (<code>stageExecutor='copilot'</code>) using each signed-in user's own GitHub Copilot licence when
+    <code>enablePerUserGithub=true</code> (see <a href="cowork.html">Cowork &amp; Per-User</a> for all three licensing
+    modes).
   </p>
 
   <h2>What this deployment deliberately does not do</h2>
   <ul>
     <li>It does not write to Azure DevOps, Jira, or GitHub. Ever. A certified native connector does that.</li>
-    <li>It does not execute code or run a deploy. Embedded mode is advisory: finished text, plus the deterministic
-        <code>.pptx</code> render.</li>
-    <li>It does not target Microsoft 365 Copilot or Cowork yet.</li>
+    <li>It does not run unattended production deployments. Server-side outputs are advisory deliverables plus
+        deterministic <code>.pptx</code>, Markdown-to-DOCX, and DOT-to-PNG conversions.</li>
+    <li>Per-user GitHub mode is single-Entra-tenant only, implements no downstream Entra OBO exchange (Graph memory is
+        disabled), and does not support cross-user project sharing.</li>
     <li>It does not auto-release a gate under any configuration.</li>
   </ul>
 

@@ -17,6 +17,7 @@
       <a class="nav" href="getting-started.html">Getting started</a>
       <a class="nav" href="tools.html">Tools</a>
       <a class="nav" href="deploy.html">Deploy</a>
+      <a class="nav" href="cowork.html">Cowork &amp; Per-User</a>
       <a class="nav" href="configuration.html">Configuration</a>
       <a class="nav" href="scenario-product-backlog.html" aria-current="page">Scenario</a>
       <a class="nav" href="contributing.html">Contributing</a>
@@ -209,6 +210,12 @@ az rest --method GET \
       partial state — the identity is eligible but reaches nothing, so a half-finished onboarding never silently
       exposes a library.
     </p>
+    <p>
+      <strong>Per-user GitHub mode:</strong> if you enable <code>SQUAD_MCP_PER_USER_GITHUB_ENABLED=true</code> with the
+      Copilot SDK executor, <code>SQUAD_MCP_MEMORY_BACKEND=graph</code> is disabled (no downstream Entra OBO is
+      implemented). Use <code>table</code> or durable <code>file</code> storage instead; see
+      <a href="cowork.html">Cowork &amp; Per-User</a>.
+    </p>
   </div>
 
   <h3>Large artifacts</h3>
@@ -294,22 +301,26 @@ SQUAD_MCP_MEMORY_DEFAULT_TARGET=azure</code></pre>
   <h2>Part 4 — Import the connector into Copilot Studio</h2>
   <ol class="steps">
     <li>
-      Regenerate the connector so it reflects your build, then fill in the placeholders in
-      <code>generated/copilot-studio-connector/apiDefinition.swagger.json</code> and <code>apiProperties.json</code>:
+      Regenerate the connector so it reflects your build, copy the output to a private workspace outside source
+      control, and fill in the placeholders in
+      <code>generated/copilot-studio-connector/apiDefinition.swagger.json</code> and <code>apiProperties.json</code>
+      (the older hand-written agents under <code>copilot-studio/parent/</code> and <code>child/</code> are deprecated):
       <pre><code>npm run generate:connector</code></pre>
       <table>
         <thead><tr><th>Placeholder</th><th>Replace with</th></tr></thead>
         <tbody>
           <tr><td><code>&lt;SQUAD_MCP_HOST&gt;</code></td><td>your Container App FQDN, host only, no scheme</td></tr>
           <tr><td><code>&lt;ENTRA_TENANT_ID&gt;</code></td><td>your tenant id</td></tr>
-          <tr><td><code>&lt;ENTRA_CLIENT_ID&gt;</code></td><td>the app id from Step 2</td></tr>
-          <tr><td><code>&lt;SQUAD_MCP_AUDIENCE&gt;</code></td><td><code>api://&lt;ENTRA_CLIENT_ID&gt;</code></td></tr>
+          <tr><td><code>&lt;ENTRA_CONNECTOR_CLIENT_ID&gt;</code></td><td>the connector OAuth client app id (keep <code>identityProvider: "aad"</code>, not <code>aadcertificate</code>)</td></tr>
+          <tr><td><code>&lt;SQUAD_RESOURCE_CLIENT_ID&gt;</code></td><td>the MCP resource app id from Step 2 (forms <code>api://&lt;SQUAD_RESOURCE_CLIENT_ID&gt;</code>)</td></tr>
         </tbody>
       </table>
     </li>
     <li><strong>Add a custom connector</strong> in Copilot Studio from the OpenAPI file. It advertises the
         <code>x-ms-agentic-protocol: mcp-streamable-1.0</code> <code>/mcp</code> operation.</li>
-    <li><strong>Complete the Entra OAuth 2.0 connection</strong>, consenting to the scopes in Part 3.</li>
+    <li><strong>Complete the Entra OAuth 2.0 connection using end-user credentials</strong> (never a shared maker
+        connection), consenting to the scopes in Part 3 and registering the connector's exact displayed redirect URL on
+        your connector client app.</li>
     <li><strong>Enable generative orchestration</strong> on the agent. Without it the agent cannot call MCP tools at all
         — this is the single most common reason "nothing happens".</li>
     <li><strong>Add your work-tracking connector</strong> to the same agent: the certified Azure DevOps, Jira, or GitHub

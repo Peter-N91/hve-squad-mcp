@@ -17,6 +17,7 @@
       <a class="nav" href="getting-started.html" aria-current="page">Démarrage</a>
       <a class="nav" href="tools.html">Outils</a>
       <a class="nav" href="deploy.html">Déployer</a>
+      <a class="nav" href="cowork.html">Cowork et par utilisateur</a>
       <a class="nav" href="configuration.html">Configuration</a>
       <a class="nav" href="scenario-product-backlog.html">Scénario</a>
       <a class="nav" href="contributing.html">Contribution</a>
@@ -38,9 +39,11 @@
     <li><strong>L'ensemble d'agents hve-squad installé dans votre espace de travail.</strong> Le mode délégué renvoie une charte permettant à Copilot d'invoquer le persona correspondant ; les personas doivent donc être présents localement — installez le package APM <a href="https://github.com/microsoft/hve-squad">hve-squad</a> et exécutez <code>apm install</code>.</li>
   </ul>
 
-  <div class="callout warn">
+  <div class="callout">
     <p>
-      Le package npm est actuellement <code>private</code> et non publié : <code>npx -y @hve-squad/mcp</code> ne peut donc pas encore le trouver. Compilez le code source et configurez VS Code pour utiliser le chemin local <code>dist/</code>.
+      Le package est publié sous le nom <code>@hve-squad/mcp</code> (ou épinglez directement une étiquette de version via
+      <code>npm install "Peter-N91/hve-squad-mcp#v0.12.0"</code>). Vous pouvez également compiler le code source et
+      configurer VS Code sur votre chemin local <code>dist/</code>.
     </p>
   </div>
 
@@ -92,12 +95,16 @@ npm test          # unit suites
 
   <h2>Vérifier une modification</h2>
   <p>Si vous modifiez le serveur, voici les vérifications exécutées par la CI :</p>
-  <pre><code>npm run lint                      # tsc --noEmit
-npm test                          # unit suites
-npm run test:conformance          # security conformance suites
-npm run generate:check            # generated descriptor is not stale
-npm run generate:connector:check  # generated connector is not stale
-npm run snapshot:cast:check       # bundled cast matches its pin
+  <pre><code>npm run lint                         # tsc --noEmit
+npm test                             # unit suites
+npm run test:conformance             # security conformance suites
+npm run generate:check               # generated descriptor is not stale
+npm run generate:connector:check     # generated connector is not stale
+npm run generate:cowork:check        # static manifest 1.28 package is not stale
+npm run generate:cowork:plugin:check # dynamic manifest 1.29 plugin contract
+npm run snapshot:cast:check          # bundled cast matches its pin
+npm run snapshot:upstream:check      # upstream runtime matches its pin
+npm run docs:test &amp;&amp; npm run docs:build
 </code></pre>
 
   <div class="callout">
