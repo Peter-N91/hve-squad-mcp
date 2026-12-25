@@ -68,11 +68,11 @@
   "devDependencies": {
     "@11ty/eleventy": "3.1.6",
     "@types/html-to-text": "^9.0.4",
-    "@types/node": "^26.6.11",
+    "@types/node": "^26.6.12",
     "cheerio": "1.2.0",
     "pagefind": "1.5.2",
-    "tsx": "^4.23.15",
-    "typescript": "^7.0.2"
+    "tsx": "^4.23.16",
+    "typescript": "^7.1.2"
   },
   "engines": {
     "node": ">=20"
